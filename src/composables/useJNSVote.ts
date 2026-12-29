@@ -136,6 +136,12 @@ export function useJNSVote() {
   const votedUnknown = ref<Set<number>>(new Set())
   // 最近一次已投查询的完整性（ok / partial / failed），供界面明示「状态未知」
   const votedLookupStatus = ref<VotedLookupStatus>('ok')
+  // 三态结果快照（voted / unknown / status）—— 单提案详情页只需判「该 id 是否不可判定」
+  const votedLookup = computed(() => ({
+    voted: [...votedProposals.value],
+    unknown: [...votedUnknown.value],
+    status: votedLookupStatus.value,
+  }))
 
   // ── 投票徽章（SBT，不可转移）──
   const badges = ref<JNSVoteBadge[]>([])
@@ -516,6 +522,7 @@ export function useJNSVote() {
     votedProposals,
     votedUnknown,
     votedLookupStatus,
+    votedLookup,
     badges,
     badgesTotal,
     badgesLoading,

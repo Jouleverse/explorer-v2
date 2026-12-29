@@ -58,7 +58,7 @@ vi.mock('@/config/client', () => {
       })
     }
     if (fn === '_jti_voted') {
-      return opts.contracts.map((c, i) => {
+      return opts.contracts.map((_c, i) => {
         const val = rpc.votedResults[i]
         if (val === null) return { status: 'failure', error: new Error('timeout') }
         return { status: 'success', result: [val ?? 0n, 1n, true, 0n, '0x'] }
@@ -115,7 +115,7 @@ beforeEach(() => {
 })
 
 async function mountView() {
-  const w = mount(JNSVote, { global: { stubs, config: { globalProperties: { $router: { push: vi.fn() } } } } })
+  const w = mount(JNSVote, { global: { stubs } })
   // 等异步：loadProposals → restoreConnection → checkEligibility → checkVoted
   for (let i = 0; i < 40; i++) {
     await flushPromises()
