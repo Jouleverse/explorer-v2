@@ -76,7 +76,7 @@ node scripts/merge-ladder.mjs --json                   # 机器可读
 真回退不能被待确认项稀释。单测守着这条优先级。
 
 **4. 门禁脚本不存在 → `skipped`，不是 `failed`**
-`explorer-v2` 基线上**没有** `v1-parity-check.mjs` / `v2-surface-check.mjs`
+`main` 基线上**没有** `v1-parity-check.mjs` / `v2-surface-check.mjs`
 （它们随 PR 一起进来）。第一版把它们当 failed，结果第 1 级就红，
 整条阶梯被「工具还没生出来」这个假象带偏。现在用 `needs:` 声明，缺了就跳过并如实打印。
 

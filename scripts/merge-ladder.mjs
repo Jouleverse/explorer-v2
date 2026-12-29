@@ -71,7 +71,7 @@ export function isAlreadyMerged(counts) {
   return ahead === 0 && behind === 0
 }
 
-const BASE = 'explorer-v2'
+const BASE = 'main'
 
 /**
  * 门禁清单。

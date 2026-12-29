@@ -65,8 +65,8 @@ if ! git rev-parse --git-dir >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! git rev-parse --verify upstream/explorer-v2 >/dev/null 2>&1; then
-  echo "❌ 找不到 upstream/explorer-v2，请先 git fetch --all" >&2
+if ! git rev-parse --verify upstream/main >/dev/null 2>&1; then
+  echo "❌ 找不到 upstream/main，请先 git fetch --all" >&2
   exit 1
 fi
 
@@ -114,7 +114,7 @@ run_tier() {
 
 echo "=== Explorer V2 本地分支恢复（模式：$MODE）==="
 echo "仓库：$(git rev-parse --show-toplevel)"
-echo "主线：upstream/explorer-v2 = $(git rev-parse --short upstream/explorer-v2)"
+echo "主线：upstream/main = $(git rev-parse --short upstream/main)"
 
 case "$MODE" in
   a|A)      run_tier "A 档：有价值" "${TIER_A[@]}" ;;
