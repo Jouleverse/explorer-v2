@@ -2,9 +2,7 @@ name: PR validation
 
 on:
   pull_request:
-    # 过渡期同时挂两个：改名前 base 仍是 explorer-v2（head 里的 workflow 也要能被触发，
-    # 否则本 PR 自己拿不到门禁结果）。分支改名完成后删掉 explorer-v2。
-    branches: [main, explorer-v2]
+    branches: [main]
   merge_group:
     types: [checks_requested]
   workflow_dispatch:

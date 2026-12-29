@@ -10,7 +10,7 @@
  *   本脚本把那次的动作固化：不进主仓库、不动当前分支、结果可复现。
  *
  * 用法：
- *   node scripts/merge-rehearsal.mjs                     # 试合所有 base 为 explorer-v2 的 open PR
+ *   node scripts/merge-rehearsal.mjs                     # 试合所有 base 为 main 的 open PR
  *   node scripts/merge-rehearsal.mjs --branches a b c    # 试合指定分支
  *   node scripts/merge-rehearsal.mjs --keep              # 保留 worktree 供人工继续
  *   node scripts/merge-rehearsal.mjs --json              # 机器可读输出

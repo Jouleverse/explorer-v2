@@ -217,7 +217,7 @@ async function listOpenPrBranches() {
 }
 
 function runGate(gate, cwd) {
-  // 门禁脚本本身可能还不存在于基线里（2026-12-08 实测：explorer-v2 上既没有
+  // 门禁脚本本身可能还不存在于基线里（2026-12-08 实测：主线上既没有
   // v1-parity-check.mjs 也没有 v2-surface-check.mjs，它们随 PR 一起进来）。
   // 这种情况必须记 skipped —— 把它当 failed 会让「第一条 PR」就报红，
   // 整条阶梯的结论被一个「工具还没生出来」的假象带偏。
