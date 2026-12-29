@@ -206,7 +206,7 @@ function gitOrNull(args, cwd) {
 }
 
 async function listOpenPrBranches() {
-  const url = 'https://api.github.com/repos/hmisty/jouleverse-explorer-v2/pulls?state=open&per_page=100'
+  const url = 'https://api.github.com/repos/Jouleverse/explorer-v2/pulls?state=open&per_page=100'
   const res = await fetch(url, { headers: { accept: 'application/vnd.github+json' } })
   if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`)
   const prs = await res.json()
