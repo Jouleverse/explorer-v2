@@ -5,6 +5,8 @@ on:
     branches:
       - feature/core-id-checkin
       - main
+      # 过渡期保留：分支改名完成后删掉 explorer-v2
+      - explorer-v2
   workflow_dispatch:
 
 permissions:
