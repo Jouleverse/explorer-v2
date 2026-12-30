@@ -4,7 +4,7 @@
       <button @click="$router.push('/')" class="back-btn">← 返回首页</button>
       <h1 v-if="loading">加载交易中...</h1>
       <h1 v-else-if="transaction">交易详情</h1>
-      <h1 v-else>交易未找到</h1>
+      <h1 v-else>{{ loadFailure ? txLoadTitle(loadFailure.kind) : '交易未找到' }}</h1>
     </div>
 
     <div v-if="transaction" class="transaction-info">
@@ -123,11 +123,11 @@
 
     <div v-else-if="!loading" class="error-section">
       <JvPageState
-        type="network-error"
-        title="交易未找到"
-        :description="`找不到交易: ${txHash}`"
-        action="返回首页"
-        @action="$router.push('/')"
+        :type="loadFailure?.kind === 'not-found' ? 'empty' : 'network-error'"
+        :title="loadFailure ? txLoadTitle(loadFailure.kind) : '交易未找到'"
+        :description="loadFailure ? txLoadDescription(loadFailure.kind, txHash, loadFailure.message) : `找不到交易: ${txHash}`"
+        :action="loadFailure && txLoadRetryable(loadFailure.kind) ? '重试' : '返回首页'"
+        @action="loadFailure && txLoadRetryable(loadFailure.kind) ? loadTransaction() : $router.push('/')"
       />
     </div>
   </div>
@@ -139,6 +139,13 @@ import { publicClient } from '../config/client'
 import { formatNumber, formatAge } from '../utils/format'
 import { toDualUnit, computeTxFee } from '../utils/amount-dual'
 import { decodeInput } from '../utils/abi-decode'
+import {
+  classifyTxLoadError,
+  txLoadTitle,
+  txLoadDescription,
+  txLoadRetryable,
+  type TxLoadErrorInfo,
+} from '../utils/tx-load'
 import AddressWithLabel from '../components/AddressWithLabel.vue'
 import { JvHashText, JvStatusTag, JvAmount, JvPageState } from '../design-system'
 
@@ -150,6 +157,8 @@ const props = defineProps<Props>()
 
 const transaction = ref<any>(null)
 const loading = ref(true)
+// 加载失败原因（三态）：只有「链上确实没有」才是 not-found，网络抖动不再伪装成交易不存在
+const loadFailure = ref<TxLoadErrorInfo | null>(null)
 const confirmations = ref<number | null>(null)
 const txHash = ref(props.hash)
 const inputExpanded = ref(false)
@@ -223,6 +232,7 @@ const copyInput = async () => {
 
 const loadTransaction = async () => {
   loading.value = true
+  loadFailure.value = null
   try {
     // 并行拉交易 + 回执 + 最新区块高度（确认数 = 最新区块 - 交易区块 + 1，零额外串行延迟）
     const [txData, receipt, latestBlock] = await Promise.all([
@@ -245,6 +255,9 @@ const loadTransaction = async () => {
     console.error('Failed to fetch transaction:', error)
     transaction.value = null
     confirmations.value = null
+    // 归因三态：RPC 超时 / HTTP 5xx 一律 network（不谎称「找不到交易」）；
+    // receipt 查不到（交易还在 mempool）→ pending，与 v1「尚未确认」一致
+    loadFailure.value = classifyTxLoadError(error)
   } finally {
     loading.value = false
   }

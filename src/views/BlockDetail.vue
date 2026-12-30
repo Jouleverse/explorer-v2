@@ -5,7 +5,7 @@
       <h1 v-if="loading">加载区块 {{ paramLabel }} 中...</h1>
       <h1 v-else-if="block">区块 #{{ block.number }}</h1>
       <h1 v-else-if="!parsed">区块参数无效</h1>
-      <h1 v-else>区块 {{ paramLabel }} 未找到</h1>
+      <h1 v-else>{{ loadFailure ? blockLoadTitle(loadFailure.kind) : `区块 ${paramLabel} 未找到` }}</h1>
     </div>
 
     <div v-if="block" class="block-info">
@@ -152,11 +152,11 @@
     </div>
     <div v-else-if="!loading" class="error-section">
       <JvPageState
-        type="network-error"
-        :title="`未找到区块 ${paramLabel}`"
-        description="区块数据不存在或加载失败，请检查区块号/区块哈希是否正确。"
-        action="返回首页"
-        @action="$router.push('/')"
+        :type="loadFailure?.kind === 'not-found' ? 'empty' : 'network-error'"
+        :title="blockLoadTitle(loadFailure?.kind)"
+        :description="blockLoadDescription(loadFailure, paramLabel)"
+        :action="loadFailure && loadRetryable(loadFailure.kind) ? '重试' : '返回首页'"
+        @action="loadFailure && loadRetryable(loadFailure.kind) ? loadBlock() : $router.push('/')"
       />
     </div>
   </div>
@@ -169,6 +169,7 @@ import { publicClient } from '../config/client'
 import { formatNumber, formatAge } from '../utils/format'
 import { confirmationCount, decodeHexToText, hasInputData } from '../utils/block-detail'
 import { parseBlockParam, shortBlockParam } from '../utils/block-param'
+import { classifyLoadError, loadRetryable, type LoadErrorInfo } from '../utils/load-error'
 import { toolboxContracts } from '../contracts/toolbox'
 import { JvHashText, JvAmount, JvPageState } from '../design-system'
 
@@ -182,6 +183,26 @@ const props = defineProps<Props>()
 
 const block = ref<any>(null)
 const loading = ref(true)
+// 加载失败三态：区块不存在才说「未找到」，RPC 超时要说「加载失败」并给重试
+const loadFailure = ref<LoadErrorInfo | null>(null)
+
+/** 标题：参数无效之外的三态（network 绝不显示「未找到」） */
+const blockLoadTitle = (kind: LoadErrorInfo['kind'] | undefined): string => {
+  switch (kind) {
+    case 'not-found': return `区块 ${paramLabel.value} 未找到`
+    case 'pending': return `区块 ${paramLabel.value} 尚未可读`
+    default: return `加载区块 ${paramLabel.value} 失败`
+  }
+}
+
+/** 描述：区分「链上确实没有」与「RPC 读不到」，后者提示重试而非「请检查参数」 */
+const blockLoadDescription = (info: LoadErrorInfo | null, label: string): string => {
+  const detail = info?.detail ? `（${info.detail}）` : ''
+  if (info?.kind === 'not-found') {
+    return `${label} 在链上不存在${detail}。请核对区块号/区块哈希是否正确。`
+  }
+  return `读取 ${label} 时 RPC 失败${detail}。这不是「区块不存在」，请重试。`
+}
 
 // v1 的 /#/block/:blockId 同时接受高度与 32 字节哈希（web3.eth.getBlock 语义），
 // 这里按同一规则解析；无法判定时 parsed=null，由视图直接报「参数无效」而不发 RPC。
@@ -239,6 +260,7 @@ const loadBlock = async () => {
     loading.value = false
     return
   }
+  loadFailure.value = null
   try {
     // 最新高度与区块内容互不依赖，并行取；确认数失败不拖垮主数据
     const [blockResult, latest] = await Promise.all([
@@ -252,6 +274,8 @@ const loadBlock = async () => {
   } catch (error) {
     console.error('Failed to fetch block:', error)
     block.value = null
+    latestBlockNumber.value = null
+    loadFailure.value = classifyLoadError(error)
   } finally {
     loading.value = false
   }
