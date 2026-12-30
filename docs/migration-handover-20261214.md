@@ -7,6 +7,11 @@
 > 盘点时间：2026-12-14 16:30 (GMT+8)
 > 盘点人：大白 (💎)
 
+> ⚠️ **2026-12-29 仓库迁移更新**：repo 已从 `hmisty/jouleverse-explorer-v2` 迁至
+> **`Jouleverse/explorer-v2`**（组织仓库，PR 目标 = upstream）；原 `hmisty/jouleverse-explorer`
+> 更名为 `Jouleverse/explorer-v1` 并已归档。本地 `upstream` 已改指新地址；
+> 旧地址访问会 301 重定向，但所有命令一律用新地址。
+
 ---
 
 ## 一、结论先行
@@ -47,7 +52,7 @@ worktree          : /Users/openclaw/worktrees/pr62  (f35b18e, detached HEAD, 干
 | 名字 | 地址 | 用途 |
 |---|---|---|
 | `origin` | `git@github.com:dabai2140/jouleverse-explorer-v2.git` | 个人 fork，**推送目标** |
-| `upstream` | `git@github.com:hmisty/jouleverse-explorer-v2.git` | 源仓库，**PR 目标、主线基准** |
+| `upstream` | `git@github.com:Jouleverse/explorer-v2.git` | 源仓库，**PR 目标、主线基准** |
 | `fs` | `git@github.com:fangsheng-sudo/jouleverse-explorer-v2.git` | 协作者 fork，只读参考 |
 
 ### ⚠️ repo 级 git 配置（容易漏）
@@ -67,7 +72,7 @@ git config user.email         # → dabai@blockcoach.com
 cd ~/git
 git clone git@github.com:dabai2140/jouleverse-explorer-v2.git
 cd jouleverse-explorer-v2
-git remote add upstream git@github.com:hmisty/jouleverse-explorer-v2.git
+git remote add upstream git@github.com:Jouleverse/explorer-v2.git
 git remote add fs git@github.com:fangsheng-sudo/jouleverse-explorer-v2.git
 git config core.sshCommand 'ssh -i ~/.ssh/dabai_github'
 git config user.name 'dabai'
@@ -228,7 +233,7 @@ commit 都在远程（能被 `git fetch` 拿到），但**分支名 → commit �
 cd ~/git
 git clone git@github.com:dabai2140/jouleverse-explorer-v2.git
 cd jouleverse-explorer-v2
-git remote add upstream git@github.com:hmisty/jouleverse-explorer-v2.git
+git remote add upstream git@github.com:Jouleverse/explorer-v2.git
 git remote add fs       git@github.com:fangsheng-sudo/jouleverse-explorer-v2.git
 git config core.sshCommand 'ssh -i ~/.ssh/dabai_github'
 git config user.name 'dabai'
@@ -283,7 +288,7 @@ upstream/explorer-v2  = 59f42d9   ← 12-09 最新（PR #114）
 | 密钥 | 用途 |
 |---|---|
 | `~/.ssh/dabai_github` | 本仓库 origin 推送（dabai2140 身份） |
-| `~/.ssh/dabai_ed25519` | 服务器 f7t.cn 连接 / 旧版 hmisty 仓库 |
+| `~/.ssh/dabai_ed25519` | 服务器 f7t.cn 连接 |
 
 ### 坑 3：内存 1.7GB 的 f7t.cn **不要**跑这个仓库的构建
 

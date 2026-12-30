@@ -10,7 +10,7 @@
  *   本脚本把那次的动作固化：不进主仓库、不动当前分支、结果可复现。
  *
  * 用法：
- *   node scripts/merge-rehearsal.mjs                     # 试合所有 base 为 explorer-v2 的 open PR
+ *   node scripts/merge-rehearsal.mjs                     # 试合所有 base 为 main 的 open PR
  *   node scripts/merge-rehearsal.mjs --branches a b c    # 试合指定分支
  *   node scripts/merge-rehearsal.mjs --keep              # 保留 worktree 供人工继续
  *   node scripts/merge-rehearsal.mjs --json              # 机器可读输出
@@ -27,7 +27,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const BASE = 'explorer-v2'
+const BASE = 'main'
 
 function git(args, opts = {}) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts })
@@ -52,7 +52,7 @@ function gitOrNull(args) {
  * 无网络时退回全部分支并明确警告——**宁可有噪声，也不要假装没有 PR**。
  */
 async function listOpenPrBranches() {
-  const url = 'https://api.github.com/repos/hmisty/jouleverse-explorer-v2/pulls?state=open&per_page=100'
+  const url = 'https://api.github.com/repos/Jouleverse/explorer-v2/pulls?state=open&per_page=100'
   try {
     const res = await fetch(url, { headers: { accept: 'application/vnd.github+json' } })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)

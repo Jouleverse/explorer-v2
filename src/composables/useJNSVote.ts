@@ -10,6 +10,11 @@ import { JNS_ADDRESS, jnsABI } from '../contracts/jns'
 import { jnsvoteDecision, approvalRate, representativeRate } from '../utils/jnsvote-decision'
 import { safeErrorMessage } from '../utils/error'
 import { ensureJouleverseChain, chainGuardMessage } from '../utils/chain-guard'
+import {
+  resolveVotedLookup,
+  failedVotedLookup,
+  type VotedLookupStatus,
+} from '../utils/jnsvote-vote-status'
 
 const BLOCK_TIME_SEC = 15 // Jouleverse 平均出块时间（v1 用 15s 估算倒计时）
 
@@ -126,6 +131,17 @@ export function useJNSVote() {
   const eligibility = ref<VoteEligibility | null>(null)
   // 已投票的提案 id 集合（基于 _jti_voted 查询）
   const votedProposals = ref<Set<number>>(new Set())
+  // 已投票状态**读不到**的提案 id 集合（2026-12-29）：
+  // 读失败绝不可折叠成「未投」——否则界面照常给出投票按钮，点下去只会 revert already voted
+  const votedUnknown = ref<Set<number>>(new Set())
+  // 最近一次已投查询的完整性（ok / partial / failed），供界面明示「状态未知」
+  const votedLookupStatus = ref<VotedLookupStatus>('ok')
+  // 三态结果快照（voted / unknown / status）—— 单提案详情页只需判「该 id 是否不可判定」
+  const votedLookup = computed(() => ({
+    voted: [...votedProposals.value],
+    unknown: [...votedUnknown.value],
+    status: votedLookupStatus.value,
+  }))
 
   // ── 投票徽章（SBT，不可转移）──
   const badges = ref<JNSVoteBadge[]>([])
@@ -296,14 +312,21 @@ export function useJNSVote() {
   }
 
   // 检查某地址在哪些提案已投票（multicall 并行查 _jti_voted）
+  // 2026-12-29：三态化 —— 原先逐项 res.result 判定 + catch 保持空集合，把「读取失败」
+  // 与「没投过」塌成同一个状态（都不在 votedProposals 里），界面因此照常给出投票按钮。
+  // 现在失败项进 votedUnknown，votedLookupStatus 记 ok/partial/failed，界面据 void 明示未知。
   async function checkVoted(address: string, proposalIds: number[]) {
     const seq = ++votedSeq
-    const voted = new Set<number>()
     // 提案列表为空时跳过（例如钱包恢复早于提案加载的竞态窗口）
     if (proposalIds.length === 0) {
-      if (seq === votedSeq) votedProposals.value = voted
-      return voted
+      if (seq === votedSeq) {
+        votedProposals.value = new Set()
+        votedUnknown.value = new Set()
+        votedLookupStatus.value = 'ok'
+      }
+      return new Set<number>()
     }
+    let outcome = failedVotedLookup(proposalIds)
     try {
       const calls = proposalIds.map((id) => ({
         address: JNSVOTE_ADDRESS as `0x${string}`,
@@ -312,16 +335,18 @@ export function useJNSVote() {
         args: [BigInt(id), address as `0x${string}`] as const,
       }))
       const results = await publicClient.multicall({ contracts: calls, allowFailure: true })
-      if (seq !== votedSeq) return voted
-      results.forEach((res, idx) => {
-        if (res.result && (res.result as readonly unknown[])[0] !== 0n) {
-          voted.add(proposalIds[idx])
-        }
-      })
+      if (seq !== votedSeq) return new Set<number>()
+      outcome = resolveVotedLookup(proposalIds, results)
     } catch {
-      // RPC 失败：保持空集合，不阻塞页面
+      // RPC 失败：结论必须是「未知」，不得静默成「未投」
+      outcome = failedVotedLookup(proposalIds)
     }
-    if (seq === votedSeq) votedProposals.value = voted
+    const voted = new Set(outcome.voted)
+    if (seq === votedSeq) {
+      votedProposals.value = voted
+      votedUnknown.value = new Set(outcome.unknown)
+      votedLookupStatus.value = outcome.status
+    }
     return voted
   }
 
@@ -495,6 +520,9 @@ export function useJNSVote() {
     loadError,
     eligibility,
     votedProposals,
+    votedUnknown,
+    votedLookupStatus,
+    votedLookup,
     badges,
     badgesTotal,
     badgesLoading,
