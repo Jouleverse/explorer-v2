@@ -114,6 +114,10 @@
 
     <!-- 提案列表 -->
     <div v-else class="proposal-list">
+      <!-- 已投状态读取失败：明确告知「状态未知」，而不是让用户以为可以投票 -->
+      <div v-if="votedLookupStatus !== 'ok'" class="voted-lookup-warn">
+        ⚠️ 已投票状态读取失败，部分提案是否已投票无法确认（{{ votedUnknown.size }} 个）。请刷新页面重试。
+      </div>
       <div
         v-for="p in proposals"
         :key="p.id"
@@ -209,6 +213,9 @@
             <template v-if="!walletStore.isConnected">
               <span class="vote-connect-hint">🔗 连接钱包后可投票</span>
             </template>
+            <template v-else-if="votedUnknown.has(p.id)">
+              <span class="vote-connect-hint warn">⚠️ 已投票状态读取失败，无法确认是否已投（刷新重试）</span>
+            </template>
             <template v-else-if="!votedProposals.has(p.id)">
               <JvActionButton
                 type="success"
@@ -260,7 +267,7 @@ import JNSVoteGuide from '../components/JNSVoteGuide.vue'
 
 const walletStore = useWalletStore()
 const router = useRouter()
-const { proposals, totalProposals, currentBlock, isLoading, loadError, eligibility, votedProposals, badges, badgesTotal, badgesLoading, badgesError, badgesLoaded, hasMoreBadges, loadProposals, checkEligibility, checkVoted, loadBadges, clearBadges, vote, formatCountdown } = useJNSVote()
+const { proposals, totalProposals, currentBlock, isLoading, loadError, eligibility, votedProposals, votedUnknown, votedLookupStatus, badges, badgesTotal, badgesLoading, badgesError, badgesLoaded, hasMoreBadges, loadProposals, checkEligibility, checkVoted, loadBadges, clearBadges, vote, formatCountdown } = useJNSVote()
 
 const rpcOk = ref(true)
 // WS 实时订阅是否在线（断线重试耗尽后置 false，提示用户实时更新已暂停）
@@ -402,6 +409,8 @@ onMounted(async () => {
         // 断开连接：清空资格、已投与徽章状态（避免重连新账户时串数据）
         eligibility.value = null
         votedProposals.value = new Set()
+        votedUnknown.value = new Set()
+        votedLookupStatus.value = 'ok'
         clearBadges()
       }
     },
@@ -538,6 +547,16 @@ onMounted(async () => {
   flex-basis: 100%;
 }
 
+.voted-lookup-warn {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--jv-warning, #d97706);
+  background: var(--jv-warning-bg, #fffbeb);
+  color: var(--jv-warning, #b45309);
+  font-size: 13px;
+}
+.vote-connect-hint.warn { color: var(--jv-warning, #b45309); }
 .vote-connect-hint {
   color: var(--jv-text-secondary, #475569);
   font-size: 13px;
