@@ -107,6 +107,9 @@
         <template v-if="!walletStore.isConnected">
           <span class="vote-hint">🔗 连接钱包后可投票</span>
         </template>
+        <template v-else-if="votedUnknown">
+          <span class="vote-hint warn">⚠️ 已投票状态读取失败，无法确认是否已投，请刷新页面重试</span>
+        </template>
         <template v-else-if="!voted">
           <JvActionButton
             type="success"
@@ -151,9 +154,11 @@ const walletStore = useWalletStore()
 const { proposal, isLoading, loadError, notFound, currentBlock, load } = useProposalDetail(() => props.proposalId)
 
 // 复用 useJNSVote 的 vote（内部 voteFor/voteAgainst）与资格/已投检查
-const { vote, checkEligibility, checkVoted, eligibility, formatCountdown } = useJNSVote()
+const { vote, checkEligibility, checkVoted, eligibility, votedLookup, formatCountdown } = useJNSVote()
 
 const voted = ref(false)
+// 已投状态读不到（2026-12-29）：绝不可折叠成「未投」，否则会给已投过的人显示投票按钮
+const votedUnknown = ref(false)
 const voteLoading = ref<'for' | 'against' | null>(null)
 const voteTxHash = ref<string | null>(null)
 const voteError = ref<string | null>(null)
@@ -169,12 +174,15 @@ async function refreshVoteStatus() {
   const addr = walletStore.address
   if (!addr || !proposal.value) {
     voted.value = false
+    votedUnknown.value = false
     return
   }
   const mySeq = ++votedSeq
   const res = await checkVoted(addr, [proposal.value.id])
   if (mySeq !== votedSeq) return
   voted.value = res.has(proposal.value.id)
+  // 该提案 id 在 unknown 里 → 状态不可判定（区分于「确实没投」）
+  votedUnknown.value = votedLookup.value.unknown.includes(proposal.value.id)
 }
 
 function shortCid(link: string): string {

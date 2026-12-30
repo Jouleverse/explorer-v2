@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - feature/core-id-checkin
-      - explorer-v2
+      - main
   workflow_dispatch:
 
 permissions:

@@ -4,7 +4,7 @@
 
 ## 触发与验收范围
 
-- `.github/workflows/pr-validation.yml`：目标为 `explorer-v2` 的合并请求、合并队列检查、手动触发。
+- `.github/workflows/pr-validation.yml`：目标为 `main`（2026-12-29 前叫 `explorer-v2`）的合并请求、合并队列检查、手动触发。
 - 不设置路径排除：文档修改同样验证，避免必需检查因路径过滤一直等待。
 - 默认 checkout 使用平台生成的合并结果，不手动改成作者分支；因此能捕捉与主线组合后的编号或构建冲突。无法生成合并结果时需要先解决冲突，缺少检查不等于通过。
 - 按顺序运行 `npm ci`、`node scripts/check-feature-roadmap.ts`、`npm test`、`npm run build`。任一步失败都会阻断任务，不使用吞退出码的管道、不使用 `continue-on-error`。
@@ -43,7 +43,7 @@
 
 1. 审核并合入本工作流；也检查 Actions 组织/仓库策略允许固定的官方 action。
 2. 在真实合并请求上确认 `PR validation / Validate changes` 实际出现并运行成功；平台界面可能仅显示任务名 `Validate changes`，应按首次运行记录选择。
-3. GitHub 仓库设置 → Rules / Rulesets 或 Branches，针对 `explorer-v2` 添加“必须通过状态检查”，选择上述实际检查。此项是管理员操作，本代码不自动设置。
+3. GitHub 仓库设置 → Rules / Rulesets 或 Branches，针对 `main` 添加“必须通过状态检查”，选择上述实际检查。此项是管理员操作，本代码不自动设置。
 4. 根据项目要求选择分支需最新或使用合并队列；队列事件已配置，但本项目是否启用队列由维护者决定。
 5. 首次贡献者或外部分支可能需要人工批准运行；显示“等待批准/未运行/冲突”均不能记作测试通过。
 6. 在无部署、无密钥的验证请求中故意制造类型或测试错误，确认平台拒绝通过；恢复后再核对绿色记录。
