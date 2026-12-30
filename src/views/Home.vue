@@ -145,6 +145,11 @@
                   <span>{{ block.size }} bytes</span>
                 </div>
               </div>
+              <div class="meta-row meta-row--signer">
+                <span class="muted">签块者</span>
+                <span v-if="block.signer" class="signer-badge">{{ block.signer }}</span>
+                <span v-else class="muted">—</span>
+              </div>
             </div>
           </div>
         </div>
@@ -161,6 +166,8 @@ import { formatUnits } from 'viem'
 import type { Block as ViemBlock } from 'viem'
 import { watchBlocks } from 'viem/actions'
 import { formatAge, formatNumber } from '../utils/format'
+import { recoverBlockSigner, signerShortBytes } from '../utils/clique-signer'
+import { minerOwnerOf } from '../config/clique-miners'
 import { timelockABI, TIMELOCK_CORE_ADDRESS, TIMELOCK_ECO_ADDRESS } from '../contracts/timelock'
 import type { TimelockData } from '../contracts/timelock'
 import { publicClient, wsPublicClient } from '../config/client'
@@ -191,6 +198,8 @@ interface Block {
   gasUsed: bigint
   /** 区块字节大小（v1 最新区块表有 Size 列）。viem 给的是 bigint */
   size: bigint
+  /** 签块者展示串（前两字节 + 可选 owner），无法恢复时为 null */
+  signer?: string | null
   isNew?: boolean
 }
 
@@ -310,6 +319,15 @@ const fetchAllTimelockData = async () => {
 
 const GENESIS_TIMESTAMP = 1664451960
 
+/** 签块者展示串：前两字节 +（owner）；无法恢复返回 null（模板显示「—」） */
+const signerBadgeOf = (addr: string | null): string | null => {
+  if (!addr) return null
+  const short = signerShortBytes(addr)
+  if (!short) return null
+  const owner = minerOwnerOf(addr)
+  return owner ? `${short}（${owner}）` : short
+}
+
 const fetchLatestBlocks = async () => {
   loading.value = true
   try {
@@ -317,6 +335,8 @@ const fetchLatestBlocks = async () => {
     networkUptime.value = formatUptime(GENESIS_TIMESTAMP)
     const blockNumbers = Array.from({ length: 10 }, (_, i) => latest - BigInt(i))
     const fetched = await Promise.all(blockNumbers.map(n => publicClient.getBlock({ blockNumber: n })))
+    // 签块者恢复要与区块拉取并行做，不能把 10 个 ecrecover 串行加到关键路径上
+    const signers = await Promise.all(fetched.map(async (b) => b ? signerBadgeOf(await recoverBlockSigner(b)) : null))
     if (fetched[0]) {
       latestBlock.value = {
         number: Number(latest),
@@ -335,14 +355,18 @@ const fetchLatestBlocks = async () => {
         hasLivePush: wsConnected.value,
       })
     }
-    blocks.value = fetched.filter(Boolean).map(b => ({
-      number: Number(b!.number),
-      hash: b!.hash || '',
-      timestamp: Number(b!.timestamp),
-      transactions: b!.transactions as string[],
-      gasUsed: b!.gasUsed,
-      size: b!.size,
-    }))
+    blocks.value = fetched
+      .map((b, i) => ({ b, signer: signers[i] ?? null }))
+      .filter((x): x is { b: NonNullable<typeof x.b>; signer: string | null } => Boolean(x.b))
+      .map(({ b, signer }) => ({
+        number: Number(b.number),
+        hash: b.hash || '',
+        timestamp: Number(b.timestamp),
+        transactions: b.transactions as string[],
+        gasUsed: b.gasUsed,
+        size: b.size,
+        signer,
+      }))
   } catch { networkStatus.value = 'offline' }
   finally { loading.value = false }
 }
@@ -375,6 +399,7 @@ const handleNewBlock = (b: ViemBlock, markNew: boolean) => {
     transactions: (b.transactions as string[]) || [],
     gasUsed: b.gasUsed,
     size: b.size,
+    signer: null,
     isNew: markNew,
   }
   latestBlock.value = newBlock
@@ -382,6 +407,12 @@ const handleNewBlock = (b: ViemBlock, markNew: boolean) => {
   wsConnected.value = true
   // 按 hash 去重后插入头部，避免与初始 HTTP 加载重复
   blocks.value = [newBlock, ...blocks.value.filter(x => x.hash !== newBlock.hash)].slice(0, 10)
+  // WS 推送的新块也要补上签块者（异步，不阻塞渲染）
+  void recoverBlockSigner(b).then((addr) => {
+    const badge = signerBadgeOf(addr)
+    const blk = blocks.value.find(x => x.hash === newBlock.hash)
+    if (blk) blk.signer = badge
+  })
   if (markNew) {
     setTimeout(() => {
       const blk = blocks.value.find(x => x.hash === newBlock.hash)
@@ -802,6 +833,15 @@ onUnmounted(() => { unwatchBlocks?.() })
   align-items: center;
   font-size: 0.85rem;
   color: var(--jv-text-secondary);
+}
+
+/* 签块者行：单独一行（v1 最新区块表无此列，不挤短数值行） */
+.meta-row--signer { justify-content: flex-start; gap: 12px; }
+
+.signer-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  color: var(--jv-text-primary);
 }
 
 .new-badge {

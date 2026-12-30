@@ -29,13 +29,13 @@
             <span class="value">{{ formatTimestamp(block.timestamp) }} <span class="muted">(UTC) · {{ formatAge(block.timestamp) }}</span></span>
           </div>
           <div class="info-item">
-            <span class="label">矿工</span>
+            <span class="label">签块者</span>
             <span class="value">
-              <template v-if="labelOf(block.miner)">
-                <span class="addr-tag">{{ labelOf(block.miner) }}</span>
-                <span class="addr-sub">{{ shortAddr(block.miner) }}</span>
+              <template v-if="signerAddress">
+                <span class="signer-badge" :title="signerTooltip">{{ signerLabel }}</span>
+                <JvHashText :value="signerAddress" type="address" :truncate="8" :linkable="false" />
               </template>
-              <JvHashText v-else :value="block.miner" type="address" :truncate="8" :linkable="false" />
+              <span v-else class="muted">—</span>
             </span>
           </div>
           <div class="info-item">
@@ -163,13 +163,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { publicClient } from '../config/client'
 import { formatNumber, formatAge } from '../utils/format'
 import { confirmationCount, decodeHexToText, hasInputData } from '../utils/block-detail'
 import { parseBlockParam, shortBlockParam } from '../utils/block-param'
 import { classifyLoadError, loadRetryable, type LoadErrorInfo } from '../utils/load-error'
+import { recoverBlockSigner, signerShortBytes } from '../utils/clique-signer'
+import { minerOwnerOf } from '../config/clique-miners'
 import { toolboxContracts } from '../contracts/toolbox'
 import { JvHashText, JvAmount, JvPageState } from '../design-system'
 
@@ -221,6 +223,23 @@ const confirmations = computed(() => confirmationCount(latestBlockNumber.value, 
 const extraDataDecoded = computed(() => decodeHexToText(block.value?.extraData))
 const extraDataText = computed(() => extraDataDecoded.value.text)
 const extraDataBytes = computed(() => extraDataDecoded.value.bytes)
+
+// 签块者（block signer）：Clique 的出块者不在 block.miner（恒为 0x0），
+// 要拿 extraData 尾 65 字节 seal 对区块头做 ecrecover。
+// 恢复失败（非 Clique 块 / 创世块 / RPC 字段缺失）→ null，界面显示「—」，不影响其它字段。
+const signerAddress = ref<string | null>(null)
+watch(block, async (b) => {
+  if (!b) { signerAddress.value = null; return }
+  signerAddress.value = await recoverBlockSigner(b)
+})
+const signerShort = computed(() => signerShortBytes(signerAddress.value))
+const signerOwner = computed(() => minerOwnerOf(signerAddress.value))
+const signerLabel = computed(() =>
+  signerOwner.value ? `${signerShort.value}（${signerOwner.value}）` : signerShort.value,
+)
+const signerTooltip = computed(() =>
+  signerOwner.value ? `签块者 ${signerAddress.value}（${signerOwner.value}）` : `签块者 ${signerAddress.value ?? ''}`,
+)
 
 // B2：地址 → 可读标签（纯前端本地映射，来自 toolbox.ts 注册表）
 const contractLabelMap: Record<string, string> = {}
@@ -417,6 +436,13 @@ onMounted(() => { loadBlock() })
 .addr-sub {
   color: var(--jv-text-muted);
   font-size: 0.78rem;
+}
+
+.signer-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  color: var(--jv-text-primary);
+  margin-right: 8px;
 }
 
 .muted { color: var(--jv-text-muted); font-size: 0.82rem; }

@@ -53,9 +53,13 @@ describe('地址标签接线', () => {
     expect(row).toContain('合约创建')
   })
 
-  it('区块详情页的矿工与交易行仍带标签（防止被反向改回裸地址）', () => {
+  it('区块详情页的交易行仍带标签（防止被反向改回裸地址）', () => {
+    // ⚠️ 2026-12-30 改判：原来的断言包含 `labelOf(block.miner)`。
+    //   Jouleverse 是 Clique 链，block.miner 恒为 0x000…0，那一行永远是空地址 ——
+    //   已按教链要求**删除「矿工」行**（改展示 Clique signer = 签块者）。
+    //   标签机制本身不变，仍由 tx.from / tx.to 两处守着。
     const src = read('src/views/BlockDetail.vue')
-    expect(src).toContain('labelOf(block.miner)')
+    expect(src).not.toContain('矿工')
     expect(src).toContain('labelOf(tx.from)')
     expect(src).toContain('labelOf(tx.to)')
   })
