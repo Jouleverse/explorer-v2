@@ -52,7 +52,7 @@ function gitOrNull(args) {
  * 无网络时退回全部分支并明确警告——**宁可有噪声，也不要假装没有 PR**。
  */
 async function listOpenPrBranches() {
-  const url = 'https://api.github.com/repos/hmisty/jouleverse-explorer-v2/pulls?state=open&per_page=100'
+  const url = 'https://api.github.com/repos/Jouleverse/explorer-v2/pulls?state=open&per_page=100'
   try {
     const res = await fetch(url, { headers: { accept: 'application/vnd.github+json' } })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
