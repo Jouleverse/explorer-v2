@@ -12,7 +12,7 @@ import {
   txLoadRetryable,
 } from '@/utils/tx-load'
 
-const HASH = `0x${'ab'.repeat(32)}`
+const HASH = `0x${'ab'.repeat(32)}` as const
 
 describe('classifyTxLoadError —— 三态归因', () => {
   it('TransactionNotFoundError（按 name 判）→ not-found', () => {
