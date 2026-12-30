@@ -287,7 +287,7 @@ v1 的路由表里只有 14 条，v2 现有 **22 个视图**。多出来的部�
 | 交易详情：确认数 | ✅ `.info-item 确认数` | #43 |
 | 交易详情：交易手续费总额 | ✅ `txFee = gasUsed × effectiveGasPrice`（非 1559 回退 gasPrice） | #26 |
 | 区块详情：交易列表补全 + 跳转修复 | ✅ 含发送方/接收方/金额/Gas 限制 | #27 |
-| 区块详情：矿工标签 | ✅ `labelOf(block.miner)` + 地址标签 | #27 |
+| 区块详情：矿工标签 | ⛔ 2026-12-30 已删除 —— Jouleverse 是 Clique 链，`block.miner` 恒为 `0x000…0`、不承载出块者；改展示「签块者」（Clique signer 恢复 + owner 昵称）。标签机制本身仍在（tx.from / tx.to 两处） | #27 / 本 PR |
 | 地址页：资产中心配置驱动 | ✅ `useCoreAssets` + 一次 multicall | #23 #40 #44 |
 | JNSVote 治理端 | ✅ 创建/修改/禁用/重新启用（多签签名人专属） | #62 #64 #71 |
 | 合并请求自动验收 CI | ✅ PR 门禁 + 路线图完整性检查 | #69 |

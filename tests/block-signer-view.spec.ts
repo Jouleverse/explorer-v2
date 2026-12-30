@@ -84,14 +84,17 @@ describe('区块详情页 · 签块者', () => {
     expect(signerRow.text()).not.toContain('0x0000000000000000000000000000000000000000')
   })
 
-  it('区块页原有字段（确认数 / 矿工 / extraData）不受影响', async () => {
+  it('区块页其余字段（确认数 / extraData）不受影响，且「矿工」行已删除', async () => {
     mocks.getBlockNumber.mockResolvedValue(8890010n)
     mocks.getBlock.mockResolvedValue(realBlock(0))
     const w = await mountAt('8889995')
     await flushPromises()
     expect(w.text()).toContain('区块 #8889995')
     expect(w.get('.conf-badge').text()).toBe('15 个区块')
-    expect(w.text()).toContain('矿工')
+    // Clique 链 block.miner 恒为 0x000…0，无意义；按教链要求删掉「矿工」行
+    expect(w.text()).not.toContain('矿工')
+    expect(w.text()).not.toContain('0x000000...00000000')
+    expect(w.text()).toContain('签块者')
   })
 })
 

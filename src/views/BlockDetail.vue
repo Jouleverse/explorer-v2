@@ -29,16 +29,6 @@
             <span class="value">{{ formatTimestamp(block.timestamp) }} <span class="muted">(UTC) · {{ formatAge(block.timestamp) }}</span></span>
           </div>
           <div class="info-item">
-            <span class="label">矿工</span>
-            <span class="value">
-              <template v-if="labelOf(block.miner)">
-                <span class="addr-tag">{{ labelOf(block.miner) }}</span>
-                <span class="addr-sub">{{ shortAddr(block.miner) }}</span>
-              </template>
-              <JvHashText v-else :value="block.miner" type="address" :truncate="8" :linkable="false" />
-            </span>
-          </div>
-          <div class="info-item">
             <span class="label">签块者</span>
             <span class="value">
               <template v-if="signerAddress">
@@ -181,7 +171,7 @@ import { confirmationCount, decodeHexToText, hasInputData } from '../utils/block
 import { parseBlockParam, shortBlockParam } from '../utils/block-param'
 import { classifyLoadError, loadRetryable, type LoadErrorInfo } from '../utils/load-error'
 import { recoverBlockSigner, signerShortBytes } from '../utils/clique-signer'
-import { minerOwnerOf } from '../contracts/clique-miners'
+import { minerOwnerOf } from '../config/clique-miners'
 import { toolboxContracts } from '../contracts/toolbox'
 import { JvHashText, JvAmount, JvPageState } from '../design-system'
 

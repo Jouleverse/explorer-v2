@@ -48,15 +48,6 @@
             <span>{{ formatNumber(block.gasUsed) }}</span>
           </div>
           <div class="meta-row">
-            <span class="muted">矿工</span>
-            <JvHashText
-              :value="block.miner"
-              type="address"
-              :truncate="8"
-              @click.stop="$router.push(`/address/${block.miner}`)"
-            />
-          </div>
-          <div class="meta-row">
             <span class="muted">签块者</span>
             <span v-if="block.signer" class="signer-badge">{{ block.signer }}</span>
             <span v-else class="muted">—</span>
@@ -87,7 +78,7 @@ import { useRouter } from 'vue-router'
 import { formatAge, formatNumber } from '../utils/format'
 import { publicClient } from '../config/client'
 import { recoverBlockSigner, signerShortBytes } from '../utils/clique-signer'
-import { minerOwnerOf } from '../contracts/clique-miners'
+import { minerOwnerOf } from '../config/clique-miners'
 import { JvLoading, JvHashText, JvActionButton } from '../design-system'
 
 const router = useRouter()
@@ -98,7 +89,6 @@ interface Block {
   timestamp: bigint
   transactions: any[]
   gasUsed: bigint
-  miner: string
   /** 签块者展示串（前两字节 + 可选 owner），无法恢复时为 null */
   signer: string | null
 }
@@ -142,7 +132,6 @@ const loadPage = async (page: number) => {
         timestamp: b.timestamp,
         transactions: b.transactions,
         gasUsed: b.gasUsed,
-        miner: b.miner,
         signer: signerBadgeOf(await recoverBlockSigner(b)),
       })
     }

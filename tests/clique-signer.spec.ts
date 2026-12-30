@@ -8,7 +8,7 @@ import {
   signerShortBytes,
   splitCliqueSeal,
 } from '../src/utils/clique-signer'
-import { CLIQUE_MINER_OWNERS, minerOwnerOf } from '../src/contracts/clique-miners'
+import { CLIQUE_MINER_OWNERS, minerOwnerOf } from '../src/config/clique-miners'
 import type { BlockHeaderFields } from '../src/utils/clique-signer'
 
 /** fixture 里的区块是 2026-12-30 从主网 rpc.jnsdao.com 拉的原始头，数值字段存成字符串 */
