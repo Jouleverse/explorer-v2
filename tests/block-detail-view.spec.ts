@@ -5,6 +5,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 const mocks = vi.hoisted(() => ({ getBlockNumber: vi.fn(), getBlock: vi.fn() }))
 vi.mock('../src/config/client', () => ({ publicClient: mocks }))
 
+import { BlockNotFoundError } from 'viem'
 import BlockDetail from '../src/views/BlockDetail.vue'
 
 afterEach(() => vi.restoreAllMocks())
@@ -151,11 +152,39 @@ it('最新高度取不到时确认数显示 0，且区块内容仍正常渲染�
 
 it('区块不存在时给出未找到状态，不渲染确认数', async () => {
   mocks.getBlockNumber.mockResolvedValue(100n)
-  mocks.getBlock.mockRejectedValue(new Error('not found'))
+  // 2026-12-30 改判：'未找到' 只能由 viem 的 BlockNotFoundError 触发（真·链上没有），
+  // 此前这里用裸 Error('not found')，恰好就是「RPC 挂了也报未找到」那个毛病。
+  mocks.getBlock.mockRejectedValue(new BlockNotFoundError({ blockNumber: 999999n }))
   const w = await mountAt('999999')
   await flushPromises()
   expect(w.text()).toContain('未找到区块')
   expect(w.find('.conf-badge').exists()).toBe(false)
+})
+
+it('RPC 失败（超时/5xx）：标题是「加载区块 … 失败」，不谎称未找到，并给「重试」', async () => {
+  mocks.getBlockNumber.mockResolvedValue(100n)
+  mocks.getBlock.mockRejectedValue(new Error('request timeout'))
+  const w = await mountAt('999999')
+  await flushPromises()
+  expect(w.text()).toContain('加载区块')
+  expect(w.text()).toContain('失败')
+  expect(w.text()).not.toContain('未找到')
+  expect(w.text()).toContain('这不是「区块不存在」')
+  expect(w.text()).toContain('重试')
+})
+
+it('点击「重试」重新发 RPC 并能在成功后渲染区块', async () => {
+  mocks.getBlockNumber.mockResolvedValue(100n)
+  mocks.getBlock.mockRejectedValue(new Error('request timeout'))
+  const w = await mountAt('90')
+  await flushPromises()
+
+  mocks.getBlock.mockResolvedValue(blockFixture())
+  const retryBtn = w.findAll('button').find((b) => b.text().includes('重试'))
+  expect(retryBtn).toBeTruthy()
+  await retryBtn!.trigger('click')
+  await flushPromises()
+  expect(w.text()).toContain('区块 #90')
 })
 
 // ── 区块哈希入参（对等 v1 `/#/block/:blockId` 的双入参语义） ──
@@ -225,7 +254,7 @@ it('参数既非高度也非哈希 → 报「参数无效」且完全不发 RPC'
 
 it('哈希查不到时提示里给出的是哈希摘要，不是「区块 #0x…」', async () => {
   mocks.getBlockNumber.mockResolvedValue(100n)
-  mocks.getBlock.mockRejectedValue(new Error('block not found'))
+  mocks.getBlock.mockRejectedValue(new BlockNotFoundError({ blockHash: `0x${'ee'.repeat(32)}` }))
   const hash = `0x${'ee'.repeat(32)}`
   const w = await mountAt(hash)
   await flushPromises()
