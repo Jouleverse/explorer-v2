@@ -56,6 +56,11 @@
               @click.stop="$router.push(`/address/${block.miner}`)"
             />
           </div>
+          <div class="meta-row">
+            <span class="muted">签块者</span>
+            <span v-if="block.signer" class="signer-badge">{{ block.signer }}</span>
+            <span v-else class="muted">—</span>
+          </div>
         </div>
       </div>
     </div>
@@ -81,6 +86,8 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { formatAge, formatNumber } from '../utils/format'
 import { publicClient } from '../config/client'
+import { recoverBlockSigner, signerShortBytes } from '../utils/clique-signer'
+import { minerOwnerOf } from '../contracts/clique-miners'
 import { JvLoading, JvHashText, JvActionButton } from '../design-system'
 
 const router = useRouter()
@@ -92,6 +99,8 @@ interface Block {
   transactions: any[]
   gasUsed: bigint
   miner: string
+  /** 签块者展示串（前两字节 + 可选 owner），无法恢复时为 null */
+  signer: string | null
 }
 
 const blocks = ref<Block[]>([])
@@ -99,6 +108,15 @@ const loading = ref(false)
 const searchBlockNumber = ref('')
 const currentPage = ref(1)
 const pageSize = 20
+
+/** 签块者展示串：前两字节 +（owner）。无法恢复时 null（模板显示「—」） */
+const signerBadgeOf = (addr: string | null): string | null => {
+  if (!addr) return null
+  const short = signerShortBytes(addr)
+  if (!short) return null
+  const owner = minerOwnerOf(addr)
+  return owner ? `${short}（${owner}）` : short
+}
 
 
 const goToBlock = () => {
@@ -125,6 +143,7 @@ const loadPage = async (page: number) => {
         transactions: b.transactions,
         gasUsed: b.gasUsed,
         miner: b.miner,
+        signer: signerBadgeOf(await recoverBlockSigner(b)),
       })
     }
     blocks.value = fetched
@@ -260,6 +279,12 @@ onMounted(() => loadPage(1))
   align-items: center;
   font-size: 0.85rem;
   color: var(--jv-text-secondary);
+}
+
+.signer-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  color: var(--jv-text-primary);
 }
 
 .muted { color: var(--jv-text-muted); font-size: 0.85rem; }
